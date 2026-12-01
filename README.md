@@ -32,6 +32,8 @@ integer-relation step. The method is in [METHOD.md](METHOD.md).
 - Hardware: one shared server with 2 x AMD EPYC 9575F (128 cores, 256 threads), 3 TB
   of memory and AMD Instinct MI355X GPUs (ROCm; the OpenMP build with AMD clang 23).
   GPUs are optional.
+- Also run from a fresh clone on an AMD Instinct MI325X (CPU path, HIP and OpenMP
+  builds), with Python 3.10 and 3.12.
 - 198, 200, 420, 421, 512 were timed with an older, slower version; 197 and 419 are
   re-runs (RESULTS.md).
 - Cost over 20 primes `d = 2 mod 3` from 71 to 419: time about `d^3`, digits about
@@ -41,7 +43,7 @@ integer-relation step. The method is in [METHOD.md](METHOD.md).
 
 ## Use
 
-    pip install -r requirements.txt       # mpmath, gmpy2, numpy; Python 3.12
+    pip install -r requirements.txt       # mpmath, gmpy2, numpy; Python 3.10 or later
 
     python resolvent.py 23                 # a few seconds; writes out/sic_23.json
     python verify.py --dir out 23          # independent check of that vector
@@ -57,7 +59,7 @@ Options are listed at the top of `resolvent.py`. A stopped run continues from `c
 
 | `QG_KIND` | needs |
 | --- | --- |
-| `gpu` (default) | ROCm, `hipcc` on the path or in `HIPCC` |
+| `gpu` (default) | the ROCm SDK with the HIP headers (the runtime alone is not enough); `hipcc` on the path or in `HIPCC` |
 | `omp` | a compiler with OpenMP target offload: `clang++`, or `OMPCXX`; flags in `QG_OFFLOAD` |
 | `cpu` | `g++` with OpenMP, or `CXX` |
 

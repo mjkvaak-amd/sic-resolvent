@@ -361,7 +361,7 @@ What this does and does not buy:
   3.1 s against 1.0 s. One GPU is worth about 80 to 115 such threads here,
   against about 570 for the integrals.
 - The OpenMP build has run with one compiler (the clang 23 of the GPU vendor) on
-  one kind of GPU.
+  two kinds of GPU of that vendor.
   That it runs on another vendor's GPU follows from the source and has not been
   tested. It needs compiler flags found by trial (`OFFLOAD` in `gpu/qgpu.py`):
   with `--offload-arch` alone the integral kernel stops with a memory fault on
