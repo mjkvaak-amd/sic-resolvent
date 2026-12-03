@@ -38,6 +38,9 @@ integer-relation step. The method is in [METHOD.md](METHOD.md).
   re-runs (RESULTS.md).
 - Cost over 20 primes `d = 2 mod 3` from 71 to 419: time about `d^3`, digits about
   `d^0.75`. The integrals grow like `d^5` and take over above `d = 420`.
+- All timings here predate a change that halves the special values and cuts the
+  integrals 7 to 9 times: `d = 197` from 204 s to 135 s, `d = 251` from 712 s to
+  522 s, on 16 processes and one MI325X (METHOD.md).
 - Composite `d` and primes `d = 1 mod 3` cost more.
 - No claim that any of these dimensions is new.
 

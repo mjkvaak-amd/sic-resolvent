@@ -44,8 +44,9 @@ ideals `(g)` with `g = 1 mod d`, `g` totally positive. `n = |C|`. Labels are
    minus continued fraction of the lattice `a^{-1}O` (arXiv:2609.21892, eq. (20)).
    `f_b(p)` depends only on the pair (lattice, point) up to totally positive
    scaling, so there are about `h (d^2-1)/3` distinct numbers, `h` the narrow class
-   number of `O`. For the trivial class these are the ghost overlaps. Half of them
-   are computed: `E(-x) = 1/conj(E(x))`. The root of unity is exact (Dedekind sum).
+   number of `O`. For the trivial class these are the ghost overlaps. A quarter of
+   them are computed: `E(-x) = 1/conj(E(x))`, and complex conjugation (next
+   paragraph). The root of unity is exact (Dedekind sum).
    Each Faddeev value is one integral (see "The integral").
 
    The values are not real: `f_b(p0)` is a real number times a `2d`-th root of
@@ -53,8 +54,13 @@ ideals `(g)` with `g = 1 mod d`, `g` totally positive. `n = |C|`. Labels are
    the other, acts as complex conjugation, so it fixes the real factors: they lie
    in the ray class field that is ramified at the other real place only, as in
    Stark's setting, and the second place enters through the roots of unity.
-   Checked numerically at `d = 5, 7, 11, 12`. The code does not use this to halve
-   the group.
+   That class is the Frobenius of this real place, so `f_(cb)(p) = conj(f_b(p))`
+   for every class `b` and label `p`, given the reciprocity law. The code computes
+   one class of each pair `{b, cb}` and conjugates. Checked against values
+   computed separately, on every label orbit, at 14 dimensions from 4 to 28.
+   The two classes of a pair have different lattices, and a value costs one
+   integral per step of the continued fraction of its lattice, so the code
+   computes the class with the shorter cycle.
 
 2. **Resolvents.** For each character `chi` of `C`:
    `F_p(chi) = sum_b conj(chi(b)) f_b(p)`. Take a base label `p0 = (0,1)`.
@@ -283,10 +289,27 @@ noise. Not covered: composite `d` and primes `d = 1 mod 3`, where the keys and t
 other label orbits add cost; anything above 419 in this configuration; more than
 one GPU or 16 processes.
 
+These runs predate the conjugation step (step 1 above), which halves the special
+values and lets the code pick the cheaper lattice of each pair. Before and after
+on 16 processes and one MI325X (3 December 2026), kernels already compiled,
+seconds:
+
+| d | special values | integrals | kernels, GPU-s | second pass | wall |
+| --- | --- | --- | --- | --- | --- |
+| 197 | 206,976 to 103,488 | 11,293,128 to 1,261,260 | 15.9 to 1.7 | 82 to 40 | 204 to 135 |
+| 251 | 672,000 to 336,000 | 32,634,000 to 4,693,500 | 75.7 to 10.1 | 256 to 137 | 712 to 522 |
+
+The vectors agree with the stored ones to the stored digits. The class group and
+the keys are unchanged (250 of the 522 s at `d = 251`), so the wall time falls
+by 1.4 to 1.5 times here. On the CPU path `d = 101` went from 543 s to 151 s on
+14 processes of another machine. The fits above were not redone: the integral
+counts and the point where the integrals take over describe the older runs.
+
 ### GPU kernel
 
 The worker processes do the exact part of each special value and hand over its
-integrals as pairs `(y, b)`, 55 per value on average. One process per GPU runs
+integrals as pairs `(y, b)`, 55 per value on average in the runs above (12 to 14
+with the conjugation step). One process per GPU runs
 them in batches, one GPU thread per integral. The arithmetic (`gpu/mpgpu.h`) is a
 floating-point number of `NL` 32-bit limbs using integer operations only, so the
 CPU build and the GPU build give the same bits. `NL` is fixed at compile time from

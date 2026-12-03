@@ -416,17 +416,22 @@ def gpu_values(todo, store):
 
 
 def evaluate(requests):
-    """Fill _EV for the requests (key, key of minus the point, class index, i, j).
-    Each value is computed once per pair {x, -x}: E(-x) = 1/conj(E(x))
-    (E(x)E(-x) = 1/<x>, conj E(x) = E(x)<x>). With a cache directory the values
-    are written out every ten minutes and a later run starts from them."""
-    tasks, partner = {}, {}
-    for k, k2, bi, i, j in requests:
-        if k in tasks or k in partner:
+    """Fill _EV for the requests (key, key of minus the point, the same two keys in
+    the complex conjugate class, class index, i, j). One value is computed for the
+    up to four that follow from it:
+      E(-x) = 1/conj(E(x))    (E(x)E(-x) = 1/<x>, conj E(x) = E(x)<x>),
+      the value in the conjugate class is conj(E(x))    (see main),
+      and the value at minus the point there is 1/E(x).
+    With a cache directory the values are written out every ten minutes and a
+    later run starts from them."""
+    tasks, derived = {}, {}
+    for k, k2, kc, kc2, bi, i, j in requests:
+        if k in tasks or k in derived:
             continue
         tasks[k] = (bi, i, j)
-        if k2 != k:
-            partner[k2] = k
+        for other, how in ((k2, 1), (kc, 2), (kc2, 3)):
+            if other != k and other not in tasks and other not in derived:
+                derived[other] = (k, how)
     name = f"values_{M}_{mp.dps}.pkl"
     if CACHE and os.path.exists(os.path.join(CACHE, name)):
         with open(os.path.join(CACHE, name), "rb") as fh_in:
@@ -465,8 +470,9 @@ def evaluate(requests):
         collect(map(_value_task, [tasks[k] for k in keys]))
     if CACHE and keys:
         dump(name, {k: _EV[k] for k in tasks})
-    for k2, k in partner.items():
-        _EV[k2] = 1 / _EV[k].conjugate()
+    for other, (k, how) in derived.items():
+        v = _EV[k]
+        _EV[other] = 1 / v.conjugate() if how == 1 else v.conjugate() if how == 2 else 1 / v
     STATS["E"] += len(tasks)
 
 
@@ -1073,8 +1079,27 @@ def main():
     orbits, okeys, where = cached(f"labels_{M}.pkl", label_orbits_pooled)
     print(f"label orbits (base labels): {orbits}  ({time.time() - t0:.0f} s)", flush=True)
 
+    # Complex conjugation at this real place is the class of (g), g = 1 mod M, g < 0
+    # here and g > 0 at the other place: sigma_(cc b)(y) = conj(sigma_b(y)) for every y,
+    # so the values of the class cc*b are the conjugates of those of b.
+    g = one + M * (one - eps)
+    assert g.val() < 0 < g.conj().val()
+    at = {k: bi for bi, (k, _) in enumerate(okeys[0])}
+    cc = at[Cls((eps / g, one / g), X0, M - 1).key()]
+    assert cls[cc].nm == M - 1 and G.mul(cc, cc) == at[Cls((eps, one), X0, 1).key()]
+    mate = (((G.DIG + G.DIG[cc]) % G.Q) @ G.ST).tolist()
+    # A value costs one integral per step of the continued fraction of its lattice, and
+    # the lattices of b and cc*b differ: classes with the shorter cycle go first, so
+    # that evaluate() computes the cheaper value of each pair.
+    steps = {}
+    for c in cls:
+        if c.latkey not in steps:
+            steps[c.latkey] = len(Lattice(c.tau, one, eps3).cyc)
+    order = sorted(range(n), key=lambda bi: steps[cls[bi].latkey])
+
     # values at the first real place: f[o][b] = sigma_b(y_o), y_o = E_I(base_o)/E_I(0)
-    evaluate([(k, k2, bi, i, j) for (i, j), keys in zip(orbits, okeys) for bi, (k, k2) in enumerate(keys)])
+    evaluate([(*keys[bi], *keys[mate[bi]], bi, i, j)
+              for (i, j), keys in zip(orbits, okeys) for bi in order])
     okeys = [[k for k, _ in keys] for keys in okeys]
     rtM = [e1(Fr(j, 2 * M)) for j in range(2 * M)]
     nf = len(orbits) + 1                                      # the label orbits and zeta_M

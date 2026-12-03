@@ -4,7 +4,8 @@ One fiducial vector per dimension, in `results/sic_d.json` (`fiducial`: real and
 imaginary parts as decimal strings; the other fields are run statistics).
 
 Columns: `K = Q(sqrt((d+1)(d-3)))`; classes: order of the ray class group of
-`Z[eps]` modulo `d` and both real places; special values computed; resolvents of
+`Z[eps]` modulo `d` and both real places; special values computed (in these runs;
+the code now computes half as many, see METHOD.md step 1); resolvents of
 the base orbit that vanish; digits the worst rounding needed and digits used;
 defect: largest violation of the projector and SIC equations found by
 `resolvent.py` at working precision; check: largest `| |<psi|D_p psi>|^2 - 1/(d+1) |`
